@@ -1,0 +1,105 @@
+================================================================================
+PROJECT 04: MODELS IN ASP.NET CORE MVC - COMPLETE EXPLANATION
+Files Covered:
+  - Models\Student.cs
+  - Models\IStudentRepository.cs
+  - Models\StudentRepository.cs
+  - Controllers\StudentController.cs
+  - Program.cs
+Source Lesson: https://dotnettutorials.net/lesson/model-asp-net-core-mvc/
+================================================================================
+
+1. WHAT IS A MODEL IN ASP.NET CORE MVC?
+--------------------------------------------------------------------------------
+* If your application has no data, you do not need a model. If your application
+  works with data, you need models.
+* A Model is a C# class (`.cs` file) that defines the properties and behavior
+  of data entities in your application (for example, `Student`, `Product`).
+* Models represent:
+  1) Domain / Business Data (properties stored in memory)
+  2) Business Logic, Validation Logic, and Data Access Logic to manage that data.
+* In the MVC pattern:
+  - Controller -> Controls the overall application flow.
+  - Model      -> Stores and manages the data used by Views and Controllers.
+  - View       -> Renders HTML to the browser (to display data to the user and
+                  collect input data from the user).
+
+2. WHERE SHOULD WE CREATE MODELS?
+--------------------------------------------------------------------------------
+* It is not strictly mandatory, but placing all Model classes inside a folder
+  named `Models` is standard MVC best practice.
+* For larger applications, models can also live in a separate Class Library
+  project referenced by the MVC project.
+
+3. FILES CREATED IN THIS PROJECT (Models & Repository Pattern)
+--------------------------------------------------------------------------------
+
+A) `Models\Student.cs` (Data Entity Model)
+   - Contains 5 properties representing a Student:
+     `StudentId` (int), `Name` (string?), `Branch` (string?),
+     `Section` (string?), `Gender` (string?).
+
+B) `Models\IStudentRepository.cs` (Repository Interface)
+   - Defines the contract for retrieving student data:
+     `Student GetStudentById(int StudentId);`
+
+C) `Models\StudentRepository.cs` (Repository Implementation)
+   - Implements `IStudentRepository`.
+   - `DataSource()` returns a hardcoded in-memory `List<Student>` with 5
+     students (IDs 101 to 105: James, Smith, David, Sara, Pam) instead of a
+     real database.
+   - `GetStudentById(int StudentId)` uses LINQ `FirstOrDefault(...)` to find the
+     matching student, or returns `new Student()` if not found.
+
+4. HOW StudentController USES THE MODEL
+--------------------------------------------------------------------------------
+File: `Controllers\StudentController.cs`
+
+  public JsonResult GetStudentDetails(int Id)
+  {
+      StudentRepository repository = new StudentRepository();
+      Student studentDetails = repository.GetStudentById(Id);
+      return Json(studentDetails);
+  }
+
+* When you visit:
+    https://localhost:7006/Student/GetStudentDetails/102
+* `MapControllerRoute` (`"{controller=Home}/{action=Index}/{id?}"`) routes:
+  - `Student` -> `StudentController`
+  - `GetStudentDetails` -> action method
+  - `102` -> bound to parameter `int Id`
+* `repository.GetStudentById(102)` returns Smith's `Student` object.
+* `return Json(studentDetails);` serializes that `Student` object into JSON and
+  sends it to the browser:
+    {"studentId":102,"name":"Smith","branch":"ETC","section":"B","gender":"Male"}
+
+5. TIGHT COUPLING NOTE (To Be Improved With Dependency Injection)
+--------------------------------------------------------------------------------
+* Notice this line in `StudentController`:
+    `StudentRepository repository = new StudentRepository();`
+* This makes `StudentController` **tightly coupled** to `StudentRepository`.
+* If you later replace `StudentRepository` with `DatabaseStudentRepository`, you
+  would have to edit `StudentController`.
+* In upcoming lessons, **Dependency Injection (DI)** solves this by injecting
+  `IStudentRepository` into the controller instead of using `new`.
+
+6. USE CASES OF MODELS IN MVC
+--------------------------------------------------------------------------------
+1) Data Representation:
+   Represents application data in memory (often mapped to database tables).
+2) Business Logic:
+   Holds business rules and validation logic to keep data valid and consistent.
+3) Communication:
+   Passes structured data cleanly between Controllers, Views, and Data Access
+   layers.
+
+7. HOW TO TEST
+--------------------------------------------------------------------------------
+Run the project and open any of these URLs in your browser:
+  * https://localhost:7006/Student/GetStudentDetails/101
+  * https://localhost:7006/Student/GetStudentDetails/102
+  * https://localhost:7006/Student/GetStudentDetails/103
+  * https://localhost:7006/Student/GetStudentDetails/104
+  * https://localhost:7006/Student/GetStudentDetails/105
+================================================================================
+

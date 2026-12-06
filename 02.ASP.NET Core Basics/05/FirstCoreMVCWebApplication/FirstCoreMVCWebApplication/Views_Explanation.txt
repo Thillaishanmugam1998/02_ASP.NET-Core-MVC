@@ -1,0 +1,97 @@
+================================================================================
+PROJECT 05: VIEWS IN ASP.NET CORE MVC - COMPLETE EXPLANATION
+Files Covered:
+  - Controllers\HomeController.cs
+  - Views\Home\Index.cshtml
+  - Views\Home\Test.cshtml
+  - Views\Home\About.cshtml
+  - Program.cs
+Source Lesson: https://dotnettutorials.net/lesson/views-asp-net-core-mvc/
+================================================================================
+
+1. WHAT IS A VIEW IN ASP.NET CORE MVC?
+--------------------------------------------------------------------------------
+* In the MVC pattern, a View handles the **presentation logic** (the User
+  Interface rendered in the browser).
+* A View is a Razor file with a `.cshtml` extension:
+    `cshtml = CS (C#) + HTML`
+* Views allow you to mix C# code with HTML markup using Razor syntax and are
+  typically returned from a Controller Action Method.
+
+2. FOUR TYPES OF VIEWS IN ASP.NET CORE MVC
+--------------------------------------------------------------------------------
+1) Razor Views:
+   The standard `.cshtml` files combining HTML and C#.
+2) Partial Views:
+   Reusable UI fragments embedded inside other views (e.g., header, footer, menu).
+3) View Components:
+   Like partial views, but more powerful because they combine C# logic and view
+   rendering independently.
+4) Layout Views:
+   Provide a shared page template (master page) with a consistent header,
+   footer, and navigation bar across multiple views.
+
+3. WHERE ARE VIEWS STORED? (FOLDER CONVENTION)
+--------------------------------------------------------------------------------
+* By default, views live inside the `Views` folder at the project root.
+* Inside `Views`, each controller gets its own subfolder matching the
+  controller name (without the `Controller` suffix):
+  - `HomeController`    -> `Views\Home\` (`Index.cshtml`, `About.cshtml`, `Test.cshtml`)
+  - `StudentController` -> `Views\Student\` (`Index.cshtml`, `Details.cshtml`, etc.)
+  - Shared views across controllers -> `Views\Shared\`
+
+4. HOW VIEW DISCOVERY WORKS (3 SEARCH LOCATIONS)
+--------------------------------------------------------------------------------
+When an action method like `HomeController.Index()` calls `return View();`,
+ASP.NET Core MVC searches for `Index.cshtml` in this exact order:
+  1) `/Views/Home/Index.cshtml`      (Controller-specific folder)
+  2) `/Views/Shared/Index.cshtml`    (Shared MVC views folder)
+  3) `/Pages/Shared/Index.cshtml`    (Shared Razor Pages folder)
+
+If the `.cshtml` file is NOT found in any of those 3 locations, ASP.NET Core
+throws an `InvalidOperationException` listing the paths it searched.
+
+5. ViewResult & THE 4 OVERLOADS OF View()
+--------------------------------------------------------------------------------
+Controller actions usually have return type `ViewResult` (or `IActionResult`)
+and use the `View()` helper method from the `Controller` base class:
+
+1) `View()`
+   -> Looks for a view matching the current action name (e.g., `Index.cshtml`)
+      with no model data.
+2) `View(object model)`
+   -> Looks for a view matching the current action name and passes `model` data
+      to that view.
+3) `View(string viewName)`
+   -> Renders a view whose name is DIFFERENT from the action name (for example,
+      `return View("Test");` inside `TestView()` renders `Test.cshtml`).
+4) `View(string viewName, object model)`
+   -> Renders a named view AND passes `model` data to it.
+
+6. RELATIVE PATH vs ABSOLUTE PATH
+--------------------------------------------------------------------------------
+* Relative Path:
+  - Example: `return View("Test");` or `return View("Index");`
+  - Searches relative to the calling controller's folder (`Views/Home/...`)
+    and `Views/Shared/...`.
+  - Do NOT need `.cshtml` extension.
+  - Best to use when views follow the standard `Views/[ControllerName]/` folder.
+
+* Absolute Path:
+  - Starts from the application root using `/` or `~/` (or `Views/...`).
+  - Example: `return View("~/Views/Home/Test.cshtml");`
+             `return View("Views/Home/Test.cshtml");`
+  - The `.cshtml` extension is **MANDATORY** when using an absolute path!
+  - Best to use when referencing a view outside the controller's default folder.
+
+7. HOW TO TEST THIS PROJECT
+--------------------------------------------------------------------------------
+Run the project and open these URLs in your browser:
+  * https://localhost:7007/                    -> Views/Home/Index.cshtml
+  * https://localhost:7007/Home/Index          -> Views/Home/Index.cshtml
+  * https://localhost:7007/Home/TestView       -> Views/Home/Test.cshtml (relative)
+  * https://localhost:7007/Home/TestAbsolute   -> Views/Home/Test.cshtml (absolute)
+  * https://localhost:7007/Home/About          -> Views/Home/About.cshtml
+  * https://localhost:7007/Student/GetStudentDetails/102 -> Student JSON from Project 04
+================================================================================
+

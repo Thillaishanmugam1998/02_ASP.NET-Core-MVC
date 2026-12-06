@@ -1,0 +1,115 @@
+================================================================================
+PROJECT 02: SERVICE REGISTRATION METHODS - COMPLETE EXPLANATION
+Files Covered: Program.cs (4 Regions) & Controllers\HomeController.cs
+Reference: https://dotnettutorials.net/lesson/difference-between-addmvc-and-addmvccore-method/
+================================================================================
+
+1. PURPOSE OF PROJECT 02
+--------------------------------------------------------------------------------
+This `02\SampleWebApp` project demonstrates the 4 main `IServiceCollection`
+extension methods used in `Program.cs` to register MVC, Web API, and Razor
+Pages services, organized into 4 `#region` blocks:
+  * Region 1: `builder.Services.AddControllers();`
+  * Region 2: `builder.Services.AddControllersWithViews();`
+  * Region 3: `builder.Services.AddRazorPages();`
+  * Region 4: `builder.Services.AddMvc();`
+
+Important Rule:
+  All 4 methods MUST be called BEFORE `var app = builder.Build();` inside
+  `builder.Services`, because `builder.Build()` locks the DI container.
+
+2. HomeController.cs (Controller Used in This Project)
+--------------------------------------------------------------------------------
+File: `Controllers\HomeController.cs`
+  public class HomeController : Controller
+  {
+      public IActionResult Index()
+      {
+          return Content("this is Index action from MVC controller");
+      }
+  }
+
+Regions 1, 2, and 4 all route to `HomeController.Index()`.
+(Region 3 uses `AddRazorPages()`, which works with a `Pages/` folder instead of
+MVC controllers.)
+
+3. EXPLANATION OF ALL 4 REGIONS IN Program.cs
+--------------------------------------------------------------------------------
+
+--- REGION 1: builder.Services.AddControllers(); ---
+* Best For: Web APIs (RESTful services returning JSON or XML).
+* Features Included:
+  Controllers, Model Binding, API Explorer (for Swagger), Authorization, CORS,
+  Validation, and Formatter Mapping (JSON/XML).
+* Features Excluded:
+  Views (.cshtml), Razor Pages, Tag Helpers, TempData, Antiforgery, Memory Cache.
+* Benefit: Keeps Web APIs lightweight and fast without loading UI/View engines.
+* Note on `Program.cs` in Region 1:
+  - Production Web APIs normally use `app.MapControllers();` with attribute
+    routing like `[Route("api/[controller]")]`.
+  - In this sample, `app.MapDefaultControllerRoute();` is active so that
+    `HomeController.Index()` runs immediately when you open `/` in a browser
+    (and yes, `MapDefaultControllerRoute()` works with `AddControllers()` too!).
+
+--- REGION 2: builder.Services.AddControllersWithViews(); ---
+* Best For: Traditional MVC Web Applications (Controllers + Views).
+* Features Included:
+  Everything in `AddControllers()` PLUS Views (.cshtml), Tag Helpers, TempData,
+  Antiforgery (CSRF protection), and Memory Cache.
+* Features Excluded: Razor Pages.
+* Benefit: The recommended choice for standard MVC web apps because it avoids
+  loading unused Razor Pages services.
+* Endpoint Mapping: `app.MapDefaultControllerRoute();` (or `MapControllerRoute`).
+
+--- REGION 3: builder.Services.AddRazorPages(); ---
+* Best For: Page-centric web applications using Razor Pages (`.cshtml` +
+  PageModel) without MVC Controllers.
+* Features Included:
+  Razor Pages, Model Binding, Authorization, Validation, Antiforgery, TempData,
+  Tag Helpers, and Memory Cache.
+* Features Excluded:
+  MVC Controllers, MVC Views, API Explorer, CORS, and Formatter Mapping.
+* Endpoint Mapping: `app.MapRazorPages();`
+* Note: Because `02\SampleWebApp` does not have a `Pages/` folder yet, if you
+  uncomment and test Region 3, you will also need to add a Razor Page such as
+  `Pages/Index.cshtml`.
+
+--- REGION 4: builder.Services.AddMvc(); ---
+* Best For: Mixed applications that use BOTH MVC (Controllers + Views) AND
+  Razor Pages in the same project.
+* Features Included:
+  All 13 features listed in the comparison table below.
+* Performance Note:
+  Avoid `AddMvc()` if you only need an API, only MVC, or only Razor Pages,
+  because registering unused features adds unnecessary overhead.
+* Endpoint Mapping:
+  `app.MapDefaultControllerRoute();` (and add `app.MapRazorPages();` if your
+  app also has Razor Pages).
+
+4. 13 FEATURES COMPARISON TABLE
+--------------------------------------------------------------------------------
+Feature             | AddControllers | AddControllersWithViews | AddRazorPages | AddMvc
+--------------------|----------------|-------------------------|---------------|-------
+Controller          | Yes            | Yes                     | No            | Yes
+Model Binding       | Yes            | Yes                     | Yes           | Yes
+API Explorer        | Yes            | Yes                     | No            | Yes
+Authorization       | Yes            | Yes                     | Yes           | Yes
+CORS                | Yes            | Yes                     | No            | Yes
+Validation          | Yes            | Yes                     | Yes           | Yes
+Formatter Mapping   | Yes            | Yes                     | No            | Yes
+Antiforgery         | No             | Yes                     | Yes           | Yes
+TempData            | No             | Yes                     | Yes           | Yes
+Views               | No             | Yes                     | No            | Yes
+Pages (Razor Pages) | No             | No                      | Yes           | Yes
+Tag Helpers         | No             | Yes                     | Yes           | Yes
+Memory Cache        | No             | Yes                     | Yes           | Yes
+
+5. HOW TO TEST
+--------------------------------------------------------------------------------
+1) Currently, Region 1 (`AddControllers()`) is active, and Regions 2, 3, and 4
+   are commented out.
+2) Uncomment only one region at a time and run the app
+   (`https://localhost:7004/` or `http://localhost:5108/`).
+3) For Regions 1, 2, and 4, visiting `/` outputs:
+   --> "this is Index action from MVC controller"
+================================================================================

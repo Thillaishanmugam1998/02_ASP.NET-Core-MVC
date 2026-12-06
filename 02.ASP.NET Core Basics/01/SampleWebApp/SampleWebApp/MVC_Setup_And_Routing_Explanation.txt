@@ -1,0 +1,124 @@
+================================================================================
+PROJECT 01: ASP.NET CORE BASICS & MVC ROUTING - COMPLETE EXPLANATION
+Files Covered: Program.cs (3 Regions) & Controllers\HomeController.cs
+================================================================================
+
+1. PURPOSE OF PROJECT 01
+--------------------------------------------------------------------------------
+This `01\SampleWebApp` project demonstrates how an ASP.NET Core application
+moves from a basic Minimal API setup to ASP.NET Core MVC Routing using 3
+separate `#region` blocks in `Program.cs`:
+  * Region 1: Minimal API (`app.MapGet`) - Direct response without Controllers
+  * Region 2: MVC with `app.MapDefaultControllerRoute()`
+  * Region 3: MVC with `app.MapControllerRoute(...)` (Custom route pattern)
+
+Note: A C# project can only have ONE active `Main()` method at a time.
+Keep only one `#region` uncommented when running the project, and comment out
+the other two regions.
+
+2. EXPLICIT Main() FUNCTION (Why Use Main?)
+--------------------------------------------------------------------------------
+  public class Program
+  {
+      public static void Main(string[] args) { ... }
+  }
+
+* Modern .NET 6/7/8 templates use top-level statements by default (no visible
+  `Main` method).
+* Here, we use an explicit `Main(string[] args)` method so it is easy to see
+  where the application starts, and so each `#region` can work as a complete,
+  standalone example.
+* `args` receives any command-line arguments passed when the app starts.
+
+3. REGION 1: MINIMAL API (Basic Program.cs)
+--------------------------------------------------------------------------------
+Code Flow:
+  1) `var builder = WebApplication.CreateBuilder(args);`
+     -> Sets up the Kestrel web server, `appsettings.json` configuration,
+        logging, and the Dependency Injection (DI) container with default values.
+  2) `var app = builder.Build();`
+     -> Builds the `WebApplication` object from the builder. After this line,
+        you configure middleware and routes.
+  3) `app.MapGet("/", () => "Hello World!");`
+     -> Handles HTTP GET requests for the root URL (`"/"`) and directly returns
+        `"Hello World!"` without needing a Controller.
+  4) `app.Run();`
+     -> Starts the web server and listens for incoming HTTP requests.
+
+Test URL (when Region 1 is active):
+  * `/`  --> Output: Hello World!
+
+4. HomeController.cs (MVC Controller Example)
+--------------------------------------------------------------------------------
+File: `Controllers\HomeController.cs`
+  public class HomeController : Controller
+  {
+      public IActionResult Index()
+      {
+          return Content("this is Index action from MVC controller");
+      }
+  }
+
+* `HomeController` inherits from `Microsoft.AspNetCore.Mvc.Controller`.
+* `Index()` is an Action Method. It returns the plain text string
+  `"this is Index action from MVC controller"` using `Content(...)`.
+
+5. REGION 2: MVC WITH MapDefaultControllerRoute()
+--------------------------------------------------------------------------------
+Code Flow:
+  1) `builder.Services.AddMvc();`
+     -> Added BEFORE `builder.Build()`. It registers all MVC services
+        (Controllers, Views, Model Binding, Routing, etc.) into the DI container.
+  2) `app.UseRouting();`
+     -> Enables Endpoint Routing Middleware so ASP.NET Core can inspect the
+        incoming URL and match it to the right controller and action.
+  3) `app.MapDefaultControllerRoute();`
+     -> A built-in shortcut that registers the standard default route pattern:
+        `"{controller=Home}/{action=Index}/{id?}"`
+  4) `app.Run();`
+
+Important Routing Rule (`HomeController` vs `StudentController`):
+  * When you visit `/` (no controller in the URL):
+    - ASP.NET Core uses the default values (`controller=Home`, `action=Index`).
+    - Therefore, `HomeController` MUST exist for `/` to work (otherwise 404).
+  * However, if you visit `/Student` or `/Student/Index` with a
+    `StudentController` in your project, it works directly even without
+    `HomeController` because you specified `Student` in the URL!
+
+Test URLs (when Region 2 is active):
+  * `/`            --> "this is Index action from MVC controller"
+  * `/Home`        --> "this is Index action from MVC controller"
+  * `/Home/Index`  --> "this is Index action from MVC controller"
+
+6. REGION 3: MVC WITH CUSTOM MapControllerRoute()
+--------------------------------------------------------------------------------
+Code Flow:
+  After `builder.Services.AddMvc();`, `builder.Build();`, and `app.UseRouting();`,
+  instead of `MapDefaultControllerRoute()`, we write:
+
+  app.MapControllerRoute(
+      name: "default",
+      pattern: "{controller=Home}/{action=Index}/{id?}"
+  );
+
+* `name: "default"` -> A unique name identifying this route.
+* `pattern`:
+  - `{controller=Home}` -> First URL segment is the controller name; defaults to `Home`.
+  - `{action=Index}`    -> Second URL segment is the action method; defaults to `Index`.
+  - `{id?}`             -> Third URL segment is optional (`?` means optional).
+
+Benefit of `MapControllerRoute()`:
+  * If you want `/` (the root URL) to open a different controller by default
+    (for example, `StudentController`), `MapDefaultControllerRoute()` cannot do
+    that. With `MapControllerRoute()`, you can simply change the pattern to:
+    `pattern: "{controller=Student}/{action=Index}/{id?}"`
+
+7. HOW TO TEST EACH REGION
+--------------------------------------------------------------------------------
+1) Currently, Region 1 is uncommented (active), and Region 2 & 3 are commented out.
+2) To run Region 2 or Region 3:
+   - Comment out Region 1 (`Ctrl+K, Ctrl+C` in Visual Studio / `Ctrl+/` in VS Code).
+   - Uncomment the region you want to test (`Ctrl+K, Ctrl+U` / `Ctrl+/`).
+   - Run the app (F5 or `dotnet run`) and test `/`, `/Home`, and `/Home/Index`
+     in your browser.
+================================================================================

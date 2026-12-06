@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/01/">
+    <Project Path="SampleWebApp/SampleWebApp.csproj" />
+  </Folder>
+  <Folder Name="/02/">
+    <Project Path="../../02/SampleWebApp/SampleWebApp/SampleWebApp.csproj" />
+  </Folder>
+  <Folder Name="/03/">
+    <Project Path="../../03/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication.csproj" />
+  </Folder>
+  <Folder Name="/04/">
+    <Project Path="../../04/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication.csproj" />
+  </Folder>
+  <Folder Name="/05/">
+    <Project Path="../../05/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication.csproj" />
+  </Folder>
+</Solution>

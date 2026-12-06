@@ -1,0 +1,109 @@
+================================================================================
+PROJECT 03: CONTROLLERS IN ASP.NET CORE MVC - COMPLETE EXPLANATION
+Files Covered: Program.cs & Controllers\StudentController.cs
+Source Lesson: https://dotnettutorials.net/lesson/controllers-asp-net-core-mvc/
+================================================================================
+
+1. WHAT IS A CONTROLLER?
+--------------------------------------------------------------------------------
+* A Controller is the "brain" of an ASP.NET Core MVC application.
+* It is a C# class (`.cs` file) placed inside the `Controllers` folder.
+* A Controller class:
+  1) Must inherit from the `Controller` base class
+     (Namespace: `Microsoft.AspNetCore.Mvc`).
+  2) Contains Action Methods that handle incoming HTTP requests.
+  3) Interacts with Models to retrieve or update data.
+  4) Selects a View to render HTML or returns data directly.
+
+Controller vs ControllerBase:
+  * `ControllerBase`: Provides core HTTP properties and methods such as
+    `Request`, `Response`, `HttpContext`, `ModelState`, Routing, and Model
+    Binding (ideal for Web APIs).
+  * `Controller`: Inherits from `ControllerBase` and adds MVC UI support such as
+    `View()`, `PartialView()`, `Json()`, `ViewBag`, `ViewData`, and `TempData`.
+
+2. HOW DO CONTROLLERS WORK?
+--------------------------------------------------------------------------------
+  Client (Browser) -> HTTP Request -> Request Processing Pipeline (Middlewares)
+  -> Routing -> Controller -> Action Method (Business Logic) -> Response -> Client
+
+  Grouping related actions together in one Controller (for example, all student
+  actions inside `StudentController`) lets you apply common rules such as
+  routing, caching, and authorization to the whole group.
+
+3. ADDING A CONTROLLER IN AN EMPTY PROJECT (Visual Studio Steps)
+--------------------------------------------------------------------------------
+* Step 1: Create an ASP.NET Core Empty project (`FirstCoreMVCWebApplication`,
+  .NET 8, check "Configure for HTTPS" and "Do not use top-level statements").
+* Step 2: The Empty template has no `Controllers` folder, so create a new
+  folder named `Controllers`.
+* Step 3: Right-click `Controllers` -> Add -> Controller.
+  Visual Studio provides 3 MVC Controller templates:
+    1) MVC Controller - Empty
+       -> Creates an empty controller class (used in this project).
+    2) MVC Controller with read/write actions
+       -> Creates a controller with 5 CRUD actions (Create, Read, Update, Delete, List).
+    3) MVC Controller with views, using Entity Framework
+       -> Creates a full CRUD controller plus Razor Views using EF Core.
+
+Rules for Controllers:
+  1) Naming Convention: Controller names should end with the suffix `Controller`
+     (e.g., `StudentController`, `HomeController`, `ProductController`).
+  2) Inheritance: Controllers must inherit from `Controller` or `ControllerBase`.
+
+4. ACTION METHODS & CALLING THEM VIA URL
+--------------------------------------------------------------------------------
+* All `public` methods inside a Controller class are called **Action Methods**.
+* Default URL format:
+    http://localhost:<port>/<ControllerName>/<ActionMethodName>
+  (Note: Do NOT include the word "Controller" in the URL!
+   For `StudentController`, use `/Student/...`.)
+
+* Action Methods in this project's `StudentController.cs`:
+  1) `GetAllStudents()`
+     URL: https://localhost:7005/Student/GetAllStudents
+     Output: Return All Students
+
+  2) `GetStudentsByName(string name)`  [Passing Parameters via Query String]
+     URL: https://localhost:7005/Student/GetStudentsByName?name=james
+     Output: Return All Students with Name : james
+     -> ASP.NET Core Model Binding automatically maps the query string
+        parameter `name=james` to the `string name` method parameter.
+
+5. WHY MODIFY Program.cs?
+--------------------------------------------------------------------------------
+* The Empty project template does NOT include MVC services or routing
+  middleware by default.
+* In `Program.cs`, we add:
+  - `builder.Services.AddMvc();` -> Registers MVC services in the DI container.
+  - `app.UseRouting();` -> Enables endpoint routing middleware.
+  - `app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");`
+    -> Maps conventional routes so URLs reach controller action methods.
+* Note: Visiting `/` in this project returns 404 because no `HomeController`
+  was created; test `/student/GetAllStudents` and
+  `/student/GetStudentsByName?name=james` instead.
+
+6. WHEN TO CREATE A NEW CONTROLLER & HOW MANY CAN WE HAVE?
+--------------------------------------------------------------------------------
+* Create a new Controller whenever you need a new logical group of actions
+  (e.g., `StudentController` for student operations, `SecurityController` for
+  login/logout).
+* An application needs at least 1 Controller and can have any number (`n`) of
+  Controllers depending on application size.
+
+7. HOW IS A CONTROLLER INSTANCE CREATED? (IControllerActivator & Reflection)
+--------------------------------------------------------------------------------
+* An Action Method is non-static, so an instance (object) of the Controller
+  class must be created before calling it. We do NOT write `new StudentController()`.
+* Instead, ASP.NET Core MVC Middleware uses **Reflection** and the
+  **`IControllerActivator`** interface (implemented by **`DefaultControllerActivator`**)
+  to create, inject dependencies into, and dispose Controller instances.
+* The 3 methods of `IControllerActivator`:
+  1) `object Create(ControllerContext context)`
+     -> Creates the Controller instance using `ControllerContext` (HTTP context,
+        route data, and action descriptor) and Dependency Injection.
+  2) `void Release(ControllerContext context, object controller)`
+     -> Cleans up / disposes the Controller instance after the request finishes.
+  3) `ValueTask ReleaseAsync(ControllerContext context, object controller)`
+     -> Asynchronously cleans up / disposes the Controller instance.
+================================================================================

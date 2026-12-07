@@ -1,0 +1,38 @@
+@model List<FirstCoreMVCWebApplication.Models.Student>
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width" />
+    <title>Student Index (With DI)</title>
+</head>
+<body>
+    <h1>Student Index View - With Dependency Injection</h1>
+    <table border="1" cellpadding="6" cellspacing="0">
+        <thead>
+            <tr>
+                <th>StudentId</th>
+                <th>Name</th>
+                <th>Branch</th>
+                <th>Section</th>
+                <th>Gender</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var student in Model)
+            {
+                <tr>
+                    <td>@student.StudentId</td>
+                    <td>@student.Name</td>
+                    <td>@student.Branch</td>
+                    <td>@student.Section</td>
+                    <td>@student.Gender</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</body>
+</html>

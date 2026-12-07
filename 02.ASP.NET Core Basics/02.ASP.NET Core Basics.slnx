@@ -1,0 +1,26 @@
+<Solution>
+  <Folder Name="/01 - MVC Setup and Routing/">
+    <Project Path="01 - MVC Setup and Routing/SampleWebApp/SampleWebApp.csproj" />
+  </Folder>
+  <Folder Name="/02 - Service Registration Methods/">
+    <Project Path="02 - Service Registration Methods/SampleWebApp/SampleWebApp.csproj" />
+  </Folder>
+  <Folder Name="/03 - Controllers in MVC/">
+    <Project Path="03 - Controllers in MVC/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication.csproj" />
+  </Folder>
+  <Folder Name="/04 - Models in MVC/">
+    <Project Path="04 - Models in MVC/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication.csproj" />
+  </Folder>
+  <Folder Name="/05 - Views in MVC/">
+    <Project Path="05 - Views in MVC/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication.csproj" />
+  </Folder>
+  <Folder Name="/06 - Without DI/">
+    <Project Path="06 - Without DI/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication.csproj" />
+  </Folder>
+  <Folder Name="/07 - With DI/">
+    <Project Path="07 - With DI/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication.csproj" />
+  </Folder>
+  <Folder Name="/08 - DI_LifeTime/">
+    <Project Path="08 - DI_LifeTime/DI_LifeTime/DI_LifeTime.csproj" />
+  </Folder>
+</Solution>

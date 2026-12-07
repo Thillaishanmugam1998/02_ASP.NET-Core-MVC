@@ -1,0 +1,176 @@
+================================================================================
+PROJECT 06: DEPENDENCY INJECTION IN ASP.NET CORE (WITHOUT DI) - COMPLETE GUIDE
+Files Covered:
+  - Program.cs
+  - Models\Student.cs
+  - Models\IStudent.cs
+  - Models\StudentRepo.cs
+  - Controllers\StudentController.cs
+  - Views\Student\Index.cshtml
+Source Lesson: https://dotnettutorials.net/lesson/asp-net-core-dependency-injection/
+================================================================================
+
+1. WHAT IS A DEPENDENCY & WHAT IS DEPENDENCY INJECTION (DI)?
+--------------------------------------------------------------------------------
+* What is a Dependency?
+  When Class A (e.g., `StudentController`) uses another Class B (e.g.,
+  `StudentRepo`) to perform its work, Class B is a **dependency** of Class A.
+
+* What is Dependency Injection (DI)?
+  Dependency Injection is a software design pattern used to achieve
+  **Inversion of Control (IoC)** between classes and their dependencies.
+  Instead of a class creating its dependent object directly using the `new`
+  keyword, the dependency is created externally (by an IoC / DI container) and
+  passed (injected) into the class—usually through its constructor.
+
+* Dependency Inversion Principle (DIP):
+  1) High-level modules (`StudentController`) should NOT depend on low-level
+     modules (`StudentRepo`). Both should depend on abstractions (`IStudent`).
+  2) Abstractions should not depend on details; details should depend on
+     abstractions.
+
+2. THE PROBLEM SHOWN IN PROJECT 06 (WITHOUT DI = TIGHT COUPLING)
+--------------------------------------------------------------------------------
+Look at `Controllers\StudentController.cs` in this `06 - Without DI` project:
+
+  public IActionResult Index()
+  {
+      IStudent studentRepo = new StudentRepo();
+      var students = studentRepo.GetStudents();
+      return View(students);
+  }
+
+  public string GetStudents()
+  {
+      IStudent studentRepo = new StudentRepo();
+      var students = studentRepo.GetStudents();
+      return JsonSerializer.Serialize(students);
+  }
+
+Why is this problematic?
+1) **Tight Coupling:**
+   Even though the variable type is the interface `IStudent`, `StudentController`
+   still uses `new StudentRepo()` directly. The controller is tightly coupled
+   to the concrete `StudentRepo` class.
+2) **Hard to Change / Extend:**
+   Suppose tomorrow you want to switch from `StudentRepo` (hardcoded list) to
+   `DatabaseStudentRepo` (SQL Server / EF Core) or `TestStudentRepo`. You must
+   open `StudentController` and manually change `new StudentRepo()` in EVERY
+   action method (`Index`, `GetStudents`, etc.) and in every other controller
+   that uses it.
+3) **Difficult Unit Testing:**
+   You cannot unit test `StudentController` in isolation with a mock or fake
+   `IStudent` implementation because the controller always creates a real
+   `StudentRepo` object internally.
+4) **Code Duplication & Constructor Ripple Effect:**
+   Every action method repeats `new StudentRepo()`. If `StudentRepo` later
+   requires constructor parameters (such as a `DbContext` or `IConfiguration`),
+   every single `new StudentRepo()` call across the app breaks.
+
+3. FILES IN THIS PROJECT (`06 - Without DI`)
+--------------------------------------------------------------------------------
+A) `Models\Student.cs`
+   - Entity class with properties:
+     `StudentId` (int), `Name` (string?), `Branch` (string?),
+     `Section` (string?), `Gender` (string?).
+
+B) `Models\IStudent.cs`
+   - Abstraction (Interface) defining the contract:
+     `List<Student> GetStudents();`
+
+C) `Models\StudentRepo.cs`
+   - Implements `IStudent` and returns an in-memory `List<Student>` of 5
+     students (John, Jane, Mike, Emily, David).
+
+D) `Controllers\StudentController.cs`
+   - Directly instantiates `new StudentRepo()` inside `Index()` and
+     `GetStudents()` (NO Dependency Injection yet).
+
+E) `Views\Student\Index.cshtml`
+   - Renders the student index page (`Student Index View`).
+
+F) `Program.cs`
+   - Registers MVC (`builder.Services.AddControllersWithViews();`).
+   - Notice `IStudent` is NOT registered in `builder.Services` here because
+     `StudentController` creates `StudentRepo` manually with `new`.
+   - Default route maps to `{controller=Student}/{action=Index}/{id?}`.
+
+4. ASP.NET CORE BUILT-IN IoC / DI CONTAINER OVERVIEW
+--------------------------------------------------------------------------------
+ASP.NET Core comes with a built-in Inversion of Control (IoC) container
+(`IServiceCollection` / `IServiceProvider`)—no third-party library is required
+for standard DI.
+
+Two Categories of Services in ASP.NET Core:
+1) **Framework Services:**
+   Built-in services provided by ASP.NET Core itself (for example,
+   `AddControllersWithViews()`, `ILogger<T>`, `IConfiguration`,
+   `IWebHostEnvironment`, `IApplicationBuilder`).
+2) **Application Services:**
+   Custom services/repositories written by developers for the application
+   (for example, `IStudent` / `StudentRepo`). These MUST be explicitly
+   registered in `Program.cs` inside `builder.Services` before `builder.Build()`.
+
+5. THREE SERVICE LIFETIMES IN ASP.NET CORE DI
+--------------------------------------------------------------------------------
+When registering an Application Service in `Program.cs`, you choose one of three
+lifetimes:
+
+1) **Transient (`builder.Services.AddTransient<IStudent, StudentRepo>();`)**
+   - Behavior: Creates a BRAND-NEW instance every single time the service is
+     requested from the DI container (even within the same HTTP request).
+   - Best For: Lightweight, stateless services.
+
+2) **Scoped (`builder.Services.AddScoped<IStudent, StudentRepo>();`)**
+   - Behavior: Creates ONE instance per HTTP client request. Every component
+     within that same request shares the same instance; a new HTTP request
+     gets a new instance.
+   - Best For: Repositories, Entity Framework Core `DbContext`, Unit of Work,
+     and request-specific state.
+
+3) **Singleton (`builder.Services.AddSingleton<IStudent, StudentRepo>();`)**
+   - Behavior: Creates ONE single instance the first time it is requested (or
+     at startup) and reuses that exact same instance across the entire
+     application lifetime for all users and requests.
+   - Best For: Caching services, configuration/settings holders, logging
+     wrappers, and shared read-only / thread-safe state.
+
+6. THREE TYPES OF DEPENDENCY INJECTION IN ASP.NET CORE
+--------------------------------------------------------------------------------
+1) **Constructor Injection (Recommended / Standard):**
+   The DI container passes dependencies through the class constructor.
+   Ensures the class always receives required dependencies when created.
+   (Implemented in Project `07 - With DI`!)
+
+2) **Method Injection (`[FromServices]` Attribute):**
+   Injects a dependency directly into a single controller action method
+   parameter using `[FromServices]`, useful when only one action needs a
+   specific service without polluting the controller constructor.
+   (Also demonstrated in Project `07 - With DI`!)
+
+3) **Property Injection (Setter Injection):**
+   Dependencies are set via public properties.
+   **Important:** The built-in ASP.NET Core IoC container does NOT support
+   Property Injection natively (to avoid hidden/uninitialized dependencies).
+   If needed, a third-party container such as Autofac is required.
+
+7. BENEFITS OF USING DEPENDENCY INJECTION
+--------------------------------------------------------------------------------
+* **Loose Coupling:** Controllers depend only on interfaces (`IStudent`), not
+  concrete classes (`StudentRepo`).
+* **Easy Maintenance & Swappability:** Change `StudentRepo` to `SqlStudentRepo`
+  in ONE line in `Program.cs` without editing any controller.
+* **Testability:** Easily pass mock or fake implementations during unit testing.
+* **Clean Lifecycle Management:** ASP.NET Core automatically creates and
+  disposes objects according to Transient, Scoped, or Singleton rules.
+
+8. HOW TO TEST PROJECT 06 & COMPARE WITH PROJECT 07
+--------------------------------------------------------------------------------
+Run `06 - Without DI\FirstCoreMVCWebApplication` and open:
+  * https://localhost:7008/                      -> Student Index View
+  * https://localhost:7008/Student/Index         -> Student Index View
+  * https://localhost:7008/Student/GetStudents   -> JSON array of 5 students
+
+Next, open `07 - With DI` to see how `Program.cs` and `StudentController.cs`
+are refactored to remove `new StudentRepo()` using ASP.NET Core DI!
+================================================================================

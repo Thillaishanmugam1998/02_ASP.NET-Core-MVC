@@ -1,0 +1,202 @@
+================================================================================
+PROJECT 08: SINGLETON vs SCOPED vs TRANSIENT SERVICES IN ASP.NET CORE
+Files Covered:
+  - Program.cs
+  - Models\Student.cs
+  - Models\IStudentRepository.cs
+  - Models\StudentRepository.cs
+  - Models\SomeOtherService.cs
+  - Controllers\HomeController.cs
+Source Lesson:
+  https://dotnettutorials.net/lesson/singleton-vs-scoped-vs-transient-services-in-asp-net-core/
+================================================================================
+
+1. WHAT ARE SERVICE LIFETIMES IN ASP.NET CORE DI?
+--------------------------------------------------------------------------------
+When you register a service in ASP.NET Core's built-in IoC container
+(`builder.Services`), you choose one of three lifetimes:
+  1) Singleton  (`AddSingleton`)
+  2) Scoped     (`AddScoped`)
+  3) Transient  (`AddTransient`)
+
+The lifetime controls WHEN the IoC container creates a new object instance and
+HOW LONG that instance is reused.
+
+2. FILES IN THIS PROJECT (`08 - DI_LifeTime\DI_LifeTime`)
+--------------------------------------------------------------------------------
+1) `Models\Student.cs`
+   - Student entity model (`StudentId`, `Name`, `Branch`, `Section`, `Gender`).
+
+2) `Models\IStudentRepository.cs`
+   - Interface declaring:
+       `Student GetStudentById(int StudentId);`
+       `List<Student> GetAllStudent();`
+
+3) `Models\StudentRepository.cs`
+   - Implements `IStudentRepository`.
+   - Its constructor writes a timestamped line to `Log.txt` in the project
+     directory every time a new `StudentRepository` object is created:
+       `StudentRepository Object Created: <DateTime.Now>`
+   - That makes it easy to see in `Log.txt` how many times the constructor ran!
+
+4) `Models\SomeOtherService.cs`
+   - Secondary service that ALSO depends on `IStudentRepository` via
+     constructor injection (`public SomeOtherService(IStudentRepository repository)`),
+     and exposes `SomeMethod()`.
+
+5) `Controllers\HomeController.cs`
+   - Accepts BOTH `IStudentRepository` and `SomeOtherService` via constructor
+     injection:
+       `public HomeController(IStudentRepository repository, SomeOtherService someOtherService)`
+   - Notice that within a SINGLE HTTP request to `/Home/Index` or
+     `/Home/GetStudentDetails/101`, `IStudentRepository` is requested TWICE:
+       (a) Once by `HomeController`
+       (b) Once by `SomeOtherService`
+
+6) `Program.cs`
+   - Registers:
+       `builder.Services.AddScoped<IStudentRepository, StudentRepository>();`
+       `builder.Services.AddTransient<SomeOtherService>();`
+
+3. HOW EACH LIFETIME BEHAVES IN `Log.txt`
+--------------------------------------------------------------------------------
+
+--- A) TRANSIENT (`AddTransient`) ---
+* Definition:
+  A brand-new instance is created **every single time** the service is requested
+  from the DI container (even multiple times within the SAME HTTP request).
+* Best Used For:
+  Lightweight, stateless services.
+* What happens if `IStudentRepository` is registered with `AddTransient`?
+  - Request 1 (`/Home/Index`):
+    `HomeController` gets Instance #1, `SomeOtherService` gets Instance #2.
+    --> `Log.txt` gets **2 new lines** for ONE HTTP request!
+  - Request 2 (browser refresh):
+    --> `Log.txt` gets **2 more new lines**!
+
+--- B) SCOPED (`AddScoped`) [Active for IStudentRepository in Program.cs] ---
+* Definition:
+  A single instance is created **once per client HTTP request** (scope).
+* Best Used For:
+  Services that maintain state within a single web request—such as Entity
+  Framework Core `DbContext` and Repositories / Unit of Work.
+* What happens with `AddScoped<IStudentRepository, StudentRepository>()`?
+  - Request 1 (`/Home/Index`):
+    `HomeController` and `SomeOtherService` BOTH receive the **same instance**
+    of `StudentRepository`!
+    --> `Log.txt` gets only **1 new line** for Request 1.
+  - Request 2 (browser refresh):
+    A new HTTP request starts, so a new instance is created for Request 2.
+    --> `Log.txt` gets **1 new line** for Request 2.
+
+--- C) SINGLETON (`AddSingleton`) ---
+* Definition:
+  A single instance is created the **very first time** it is requested, and that
+  exact same instance is shared across **all HTTP requests and all users** for
+  the entire lifetime of the application (until the app stops/restarts).
+* Best Used For:
+  Caching, logging, configuration settings, and thread-safe shared services.
+* What happens if `IStudentRepository` is registered with `AddSingleton`?
+  - Request 1 (`/Home/Index`):
+    --> `Log.txt` gets **1 line**.
+  - Request 2, Request 3, Request 100 (multiple refreshes / tabs):
+    --> `Log.txt` gets **NO additional lines**! Everyone shares that single
+    instance until the app restarts.
+
+4. COMPARISON TABLE
+--------------------------------------------------------------------------------
+Feature                 | Transient           | Scoped                  | Singleton
+------------------------|---------------------|-------------------------|------------------------
+Registration Method     | AddTransient        | AddScoped               | AddSingleton
+Instance Created        | Every time requested| Once per HTTP request   | Once per app lifetime
+Same Request (Controller| 2 separate instances| 1 shared instance       | 1 shared instance
++ SomeOtherService)     | (2 log lines)       | (1 log line)            | (1 log line total)
+New HTTP Request        | 2 new instances     | 1 new instance          | Reuses existing instance
+Best Use Case           | Lightweight,        | DbContext, Repositories,| Caching, Logging,
+                        | stateless services  | Unit of Work            | Global Configuration
+
+5. CAPTIVE DEPENDENCY PITFALL
+--------------------------------------------------------------------------------
+* Never inject a **Scoped** (or Transient) service into a **Singleton** service!
+* Why? Because the Singleton lives forever, it captures the shorter-lived Scoped
+  service and keeps it alive for the whole app lifetime—causing stale data,
+  concurrency bugs, and memory leaks.
+* In Development mode, ASP.NET Core automatically validates scopes and throws
+  an `InvalidOperationException` if a Scoped service is injected into a
+  Singleton.
+
+6. HOW TO TEST THIS PROJECT (`08 - DI_LifeTime`)
+--------------------------------------------------------------------------------
+1) Run `08 - DI_LifeTime\DI_LifeTime` and open:
+   * https://localhost:7233/                       (All students JSON)
+   * https://localhost:7233/Home/GetStudentDetails/102  (Smith JSON)
+2) Check `Log.txt` inside `08 - DI_LifeTime\DI_LifeTime\`:
+   * With `AddScoped<IStudentRepository, StudentRepository>()` (current default):
+     Each browser refresh adds **1 line** to `Log.txt`.
+   * Change `AddScoped` to `AddTransient`:
+     Each browser refresh adds **2 lines** to `Log.txt`.
+   * Change `AddScoped` to `AddSingleton`:
+     Only **1 line** is added on the first request; refreshes add 0 lines.
+
+7. TWO-REQUEST OUTPUT WHEN BOTH SERVICES HAVE THE SAME LIFETIME
+   (Request 1: `/Home/Index`  -->  Request 2: `/Home/GetStudentDetails/102`)
+--------------------------------------------------------------------------------
+
+CASE A: BOTH SERVICES ARE `AddScoped`
+  builder.Services.AddScoped<IStudentRepository, StudentRepository>();
+  builder.Services.AddScoped<SomeOtherService>();
+
+  * Request 1 (`Index`):
+    `StudentRepository` created 1 time + `SomeOtherService` created 1 time
+    (both `HomeController` and `SomeOtherService` share that 1 repository)
+    --> 1 line written to `Log.txt`.
+  * Request 2 (`GetStudentDetails`):
+    New HTTP request = new scope -> `StudentRepository` created 1 time +
+    `SomeOtherService` created 1 time --> 1 line written to `Log.txt`.
+
+  Expected `Log.txt` (Total: 2 lines):
+    StudentRepository Object Created: 12/7/2026 8:45:01 PM  (Request 1 - Index)
+    StudentRepository Object Created: 12/7/2026 8:45:05 PM  (Request 2 - GetStudentDetails)
+  Total instances created: `StudentRepository` = 2, `SomeOtherService` = 2.
+
+CASE B: BOTH SERVICES ARE `AddTransient`
+  builder.Services.AddTransient<IStudentRepository, StudentRepository>();
+  builder.Services.AddTransient<SomeOtherService>();
+
+  * Request 1 (`Index`):
+    `HomeController` gets 1 new `StudentRepository` + `SomeOtherService` (1 new
+    instance) gets 1 new `StudentRepository` --> 2 lines written to `Log.txt`.
+  * Request 2 (`GetStudentDetails`):
+    `HomeController` gets 1 new `StudentRepository` + `SomeOtherService` (1 new
+    instance) gets 1 new `StudentRepository` --> 2 lines written to `Log.txt`.
+
+  Expected `Log.txt` (Total: 4 lines):
+    StudentRepository Object Created: 12/7/2026 8:46:01 PM  (Request 1 - HomeController)
+    StudentRepository Object Created: 12/7/2026 8:46:01 PM  (Request 1 - SomeOtherService)
+    StudentRepository Object Created: 12/7/2026 8:46:05 PM  (Request 2 - HomeController)
+    StudentRepository Object Created: 12/7/2026 8:46:05 PM  (Request 2 - SomeOtherService)
+  Total instances created: `StudentRepository` = 4, `SomeOtherService` = 2.
+
+CASE C: BOTH SERVICES ARE `AddSingleton`
+  builder.Services.AddSingleton<IStudentRepository, StudentRepository>();
+  builder.Services.AddSingleton<SomeOtherService>();
+
+  * Note: Since BOTH are Singleton, there is NO Captive Dependency error.
+  * Request 1 (`Index`):
+    `StudentRepository` created 1 time + `SomeOtherService` created 1 time
+    --> 1 line written to `Log.txt`.
+  * Request 2 (`GetStudentDetails`):
+    Both `HomeController` and `SomeOtherService` reuse the exact same existing
+    Singleton instances --> 0 new lines written to `Log.txt`.
+
+  Expected `Log.txt` (Total: 1 line until app restarts):
+    StudentRepository Object Created: 12/7/2026 8:47:01 PM  (Request 1 only)
+  Total instances created: `StudentRepository` = 1, `SomeOtherService` = 1.
+
+SUMMARY TABLE (2 Requests: Index + GetStudentDetails):
+  Both Services Lifetime | `StudentRepository` (`Log.txt`) | `SomeOtherService`
+  -----------------------|---------------------------------|-------------------
+  Both AddScoped         | 2 lines (1 per request)         | 2 instances
+  Both AddTransient      | 4 lines (2 per request)         | 2 instances
+  Both AddSingleton      | 1 line  (1 for whole app)       | 1 instance
+================================================================================

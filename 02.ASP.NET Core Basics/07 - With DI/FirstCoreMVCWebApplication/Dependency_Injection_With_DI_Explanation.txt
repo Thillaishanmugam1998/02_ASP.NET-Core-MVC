@@ -1,0 +1,133 @@
+================================================================================
+PROJECT 07: DEPENDENCY INJECTION IN ASP.NET CORE (WITH DI) - COMPLETE GUIDE
+Files Covered:
+  - Program.cs
+  - Models\Student.cs
+  - Models\IStudent.cs
+  - Models\StudentRepo.cs
+  - Controllers\StudentController.cs
+  - Views\Student\Index.cshtml
+Source Lesson: https://dotnettutorials.net/lesson/asp-net-core-dependency-injection/
+================================================================================
+
+1. WHAT IS DEPENDENCY INJECTION (DI) IN ASP.NET CORE?
+--------------------------------------------------------------------------------
+* Dependency Injection is a design pattern that implements Inversion of Control
+  (IoC) for resolving dependencies between classes.
+* Instead of a class creating its own dependencies using `new` (tight coupling),
+  dependencies are created and managed by ASP.NET Core's built-in IoC container
+  and automatically injected into the class at runtime (loose coupling).
+
+2. WITHOUT DI (PROJECT 06) vs WITH DI (PROJECT 07)
+--------------------------------------------------------------------------------
+In `06 - Without DI`:
+  * `StudentController` directly wrote:
+      `IStudent studentRepo = new StudentRepo();`
+  * Problem: `StudentController` was tightly coupled to `StudentRepo`. Changing
+    to a database repository or mocking for unit tests required editing every
+    action method inside the controller.
+
+In `07 - With DI`:
+  * `Program.cs` registers the mapping ONCE in the DI container:
+      `builder.Services.AddScoped<IStudent, StudentRepo>();`
+  * `StudentController` accepts `IStudent` through its constructor:
+      `public StudentController(IStudent studentRepo)`
+  * Result: `StudentController` only knows about the `IStudent` interface—it
+    has NO `new StudentRepo()` anywhere! Swapping `StudentRepo` for another
+    implementation (like `DatabaseStudentRepo`) only requires changing ONE line
+    in `Program.cs`.
+
+3. BUILT-IN IoC CONTAINER & SERVICE CATEGORIES
+--------------------------------------------------------------------------------
+ASP.NET Core includes a native IoC container (`IServiceCollection` for
+registration, `IServiceProvider` for resolution):
+
+1) **Framework Services:**
+   Built-in services provided by ASP.NET Core (e.g., `AddControllersWithViews()`,
+   `ILogger<T>`, `IConfiguration`, `IWebHostEnvironment`, `IApplicationBuilder`).
+2) **Application Services:**
+   Custom services/repositories you create (such as `IStudent` and
+   `StudentRepo`). You MUST register Application Services inside
+   `builder.Services` BEFORE calling `builder.Build()`.
+
+4. REGISTERING SERVICES & SERVICE LIFETIMES (Program.cs)
+--------------------------------------------------------------------------------
+In `Program.cs`, `builder.Services` provides three lifetime registration
+methods:
+
+1) **AddTransient<IStudent, StudentRepo>()**
+   - Creates a NEW instance of `StudentRepo` EVERY time `IStudent` is requested
+     (even multiple times within the same HTTP request).
+   - Best For: Lightweight, stateless services.
+
+2) **AddScoped<IStudent, StudentRepo>()**   [Used in this project]
+   - Creates ONE instance of `StudentRepo` per HTTP request.
+   - All classes/actions handling the same HTTP request share that instance;
+     the next HTTP request gets a fresh instance.
+   - Best For: Repositories, Entity Framework `DbContext`, Unit of Work.
+
+3) **AddSingleton<IStudent, StudentRepo>()**
+   - Creates a SINGLE instance the first time it is requested (or at startup)
+     and shares that exact same instance for the entire lifetime of the app.
+   - Best For: Caching, global configuration, shared thread-safe state.
+
+5. HOW DEPENDENCIES ARE INJECTED (3 APPROACHES)
+--------------------------------------------------------------------------------
+1) **Constructor Injection (Recommended / Standard)**
+   In `Controllers\StudentController.cs`:
+     private readonly IStudent _studentRepo;
+
+     public StudentController(IStudent studentRepo)
+     {
+         _studentRepo = studentRepo;
+     }
+   * How it works: When a request hits `/Student/Index`, ASP.NET Core's
+     `IControllerActivator` asks the DI container to resolve `IStudent`,
+     creates `StudentRepo` (Scoped), and passes it into `StudentController`.
+   * Benefit: Explicit dependencies, guaranteed initialization, and easy unit
+     testing by passing a mock `IStudent`.
+
+2) **Method Injection (`[FromServices]`)**
+   In `Controllers\StudentController.cs`:
+     public string GetStudentsFromServices([FromServices] IStudent studentRepo)
+     {
+         var students = studentRepo.GetStudents();
+         return JsonSerializer.Serialize(students);
+     }
+   * How it works: The `[FromServices]` attribute tells ASP.NET Core to resolve
+     `IStudent` from the DI container specifically for that action parameter
+     (instead of trying to bind it from query string / route / body).
+   * When to use: When a service is needed by only ONE action method rather than
+     the entire controller.
+
+3) **Property Injection (Setter Injection)**
+   * Injecting dependencies through public properties is NOT supported by
+     ASP.NET Core's built-in DI container by design (to prevent partially
+     initialized objects and hidden dependencies).
+   * Requires a third-party IoC container (such as Autofac) if explicitly
+     needed.
+
+6. STEP-BY-STEP REQUEST FLOW IN THIS PROJECT
+--------------------------------------------------------------------------------
+1) App starts -> `Program.cs` registers MVC (`AddControllersWithViews()`) and
+   `builder.Services.AddScoped<IStudent, StudentRepo>();`.
+2) `builder.Build()` locks the DI container and builds the middleware pipeline.
+3) User opens `https://localhost:7009/` -> Routing matches `{controller=Student}`
+   and `{action=Index}`.
+4) MVC creates `StudentController` and the DI container automatically injects an
+   instance of `StudentRepo` into `StudentController(IStudent studentRepo)`.
+5) `Index()` calls `_studentRepo.GetStudents()` and passes the `List<Student>`
+   to `Views\Student\Index.cshtml`, which renders the HTML table.
+
+7. HOW TO TEST THIS PROJECT (`07 - With DI`)
+--------------------------------------------------------------------------------
+Run `07 - With DI\FirstCoreMVCWebApplication` and open:
+  * https://localhost:7009/
+    -> Renders `Views\Student\Index.cshtml` table via Constructor Injection
+  * https://localhost:7009/Student/Index
+    -> Renders `Views\Student\Index.cshtml` table via Constructor Injection
+  * https://localhost:7009/Student/GetStudents
+    -> Returns JSON of 5 students via Constructor Injection
+  * https://localhost:7009/Student/GetStudentsFromServices
+    -> Returns JSON of 5 students via `[FromServices]` Method Injection
+================================================================================

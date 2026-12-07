@@ -1,0 +1,101 @@
+================================================================================
+PROJECT 01: VIEWDATA IN ASP.NET CORE MVC - COMPLETE GUIDE
+Files Covered:
+  - Program.cs
+  - Models\Student.cs
+  - Controllers\HomeController.cs
+  - Views\Home\Details.cshtml
+Source Lesson: https://dotnettutorials.net/lesson/viewdata-asp-net-core-mvc/
+================================================================================
+
+1. WHAT THIS PROJECT EXPLAINS
+--------------------------------------------------------------------------------
+This project demonstrates how to pass data from a Controller to a View in
+ASP.NET Core MVC using `ViewData`.
+
+Specifically, it shows how to pass:
+  1) Simple string values (`ViewData["Title"]` and `ViewData["Header"]`)
+  2) A complex model object (`ViewData["Student"]` storing a `Student` instance)
+from `HomeController.Details()` to `Views\Home\Details.cshtml`.
+
+2. WHAT IS VIEWDATA IN ASP.NET CORE MVC?
+--------------------------------------------------------------------------------
+* `ViewData` is a dictionary property defined on the `Controller` base class.
+* Its data type is `ViewDataDictionary`, which implements
+  `IDictionary<string, object?>`.
+* It stores data in Key-Value pairs:
+    - Key   : `string` (case-insensitive lookup in ViewDataDictionary)
+    - Value : `object?` (can hold strings, numbers, complex objects, or null)
+* Scope / Lifetime:
+    - `ViewData` is request-scoped. Its data exists ONLY for the duration of
+      the current HTTP request (Controller -> View).
+    - If a redirect occurs (e.g., `RedirectToAction`), `ViewData` is lost
+      because a new HTTP request starts (for redirects, `TempData` is used).
+
+3. HOW EACH FILE IN THIS PROJECT WORKS
+--------------------------------------------------------------------------------
+1) Models\Student.cs
+   Defines the `Student` model class in namespace `FirstCoreMVCWebApplication.Models`
+   with 5 properties:
+     - `int StudentId`
+     - `string? Name`
+     - `string? Branch`
+     - `string? Section`
+     - `string? Gender`
+   (`string?` allows nullable reference types safely.)
+
+2) Controllers\HomeController.cs
+   Inside `HomeController.Details()`:
+     - Stores two string values in `ViewData`:
+         `ViewData["Title"] = "Student Details Page";`
+         `ViewData["Header"] = "Student Details";`
+     - Creates a `Student` object (`StudentId = 101`, `Name = "James"`,
+       `Branch = "CSE"`, `Section = "A"`, `Gender = "Male"`).
+     - Stores the `Student` object in `ViewData`:
+         `ViewData["Student"] = student;`
+     - Calls `return View();`, which renders `Views\Home\Details.cshtml`.
+
+3) Views\Home\Details.cshtml
+   - Sets `Layout = null;` so it renders a standalone HTML page.
+   - Displays string values directly without explicit casting:
+       `<title>@ViewData["Title"]</title>`
+       `<h1>@ViewData["Header"]</h1>`
+   - Reads the complex `Student` object using explicit type casting (`as`):
+       `var student = ViewData["Student"] as FirstCoreMVCWebApplication.Models.Student;`
+   - Uses the null-conditional operator (`?.`) when rendering properties
+     (`@student?.StudentId`, `@student?.Name`, `@student?.Branch`,
+      `@student?.Section`, `@student?.Gender`) so a missing/null value will not
+     throw a `NullReferenceException`.
+
+4) Program.cs
+   - Registers MVC services with `builder.Services.AddControllersWithViews();`.
+   - Enables routing (`app.UseRouting();`) and maps the default controller route
+     `"{controller=Home}/{action=Details}/{id?}"`.
+
+4. KEY TAKEAWAYS (STRING vs COMPLEX OBJECT IN VIEWDATA)
+--------------------------------------------------------------------------------
+* String values in `ViewData` can be rendered directly in Razor (`@ViewData["Title"]`)
+  because Razor calls `.ToString()` when rendering expressions.
+* Complex types (like `Student`) are stored as `object?`, so you MUST cast them
+  back to their original type in the View before accessing their properties.
+* Limitation: Because keys are plain strings (`ViewData["Student"]`), typos in
+  key names are NOT caught at compile time—they silently evaluate to `null` at
+  runtime (or fail if cast carelessly). For large/complex data, strongly typed
+  Models or ViewModels are preferred.
+
+5. HOW TO RUN AND TEST
+--------------------------------------------------------------------------------
+Run the project (`dotnet run`) and open either:
+  * /              (default route -> HomeController.Details)
+  * /Home/Details  (explicit controller/action URL)
+
+Expected output in browser:
+  Page Title : Student Details Page
+  Heading    : Student Details
+  Body       :
+    StudentId : 101
+    Name : James
+    Branch : CSE
+    Section : A
+    Gender : Male
+================================================================================

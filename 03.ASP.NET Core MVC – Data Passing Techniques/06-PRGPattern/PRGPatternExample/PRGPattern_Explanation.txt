@@ -1,0 +1,72 @@
+================================================================================
+PROJECT 06: POST-REDIRECT-GET (PRG) PATTERN IN ASP.NET CORE MVC
+Files Covered:
+  - Program.cs
+  - Models\Feedback.cs
+  - Controllers\FeedbackController.cs
+  - Views\_ViewImports.cshtml
+  - Views\_ViewStart.cshtml
+  - Views\Shared\_Layout.cshtml
+  - Views\Feedback\Create.cshtml
+  - Views\Feedback\Confirmation.cshtml
+Source Lesson:
+  https://dotnettutorials.net/lesson/post-redirect-get-prg-pattern-example-in-asp-net-core/
+================================================================================
+
+1. WHAT THIS PROJECT EXPLAINS
+--------------------------------------------------------------------------------
+This project demonstrates the Post-Redirect-Get (PRG) web design pattern in
+ASP.NET Core MVC using `TempData` to prevent duplicate form submissions when a
+user refreshes the browser after submitting a form.
+
+2. WHY DO WE NEED THE PRG PATTERN?
+--------------------------------------------------------------------------------
+* Without PRG:
+    1) User submits a form (`POST /Feedback/CreatePOST`).
+    2) Server directly returns `View("Confirmation")` in response to the POST.
+    3) Browser URL stays on `/Feedback/CreatePOST`, and pressing Refresh (F5)
+       re-sends the POST request—causing duplicate database inserts, duplicate
+       emails, or double payments (the "Confirm Form Resubmission" prompt).
+* With PRG (Post -> Redirect -> Get):
+    1) GET  /Feedback/Create       -> Displays the empty feedback form.
+    2) POST /Feedback/CreatePOST   -> Processes the form, saves a success
+       message in `TempData["SuccessMessage"]`, and responds with HTTP 302
+       Redirect (`RedirectToAction("Confirmation")`).
+    3) GET  /Feedback/Confirmation -> Browser makes a fresh GET request and
+       displays the confirmation page with `TempData["SuccessMessage"]`.
+    4) Pressing Refresh on `/Feedback/Confirmation` only repeats the safe GET
+       request—never the POST submission!
+
+3. HOW EACH FILE IN THIS PROJECT WORKS
+--------------------------------------------------------------------------------
+1) Models\Feedback.cs
+   Holds feedback properties: `Id`, `Name`, `Email`, `Comment`.
+
+2) Controllers\FeedbackController.cs
+   - `Create()` [HttpGet]: Renders `Views\Feedback\Create.cshtml`.
+   - `CreatePOST(Feedback)` [HttpPost]: Checks `ModelState.IsValid`, stores
+     `"Thank you for your feedback!"` in `TempData["SuccessMessage"]`, and
+     redirects to `Confirmation()`.
+   - `Confirmation()` [HttpGet]: Renders `Views\Feedback\Confirmation.cshtml`.
+   - `Index()` [HttpGet]: Redirects to `Create()` so the "Back to Feedback Form"
+     link (`asp-action="Index"`) returns to the form cleanly.
+
+3) Views\Feedback\Create.cshtml & Views\Feedback\Confirmation.cshtml
+   - `Create.cshtml` posts to `FeedbackController.CreatePOST` using MVC Tag
+     Helpers (`asp-action`, `asp-controller`, `asp-for`).
+   - `Confirmation.cshtml` reads `@TempData["SuccessMessage"]` inside a
+     Bootstrap `alert alert-success` box and provides a link back to the form.
+
+4) Program.cs
+   - Registers MVC services (`builder.Services.AddControllersWithViews();`).
+   - Maps default route `"{controller=Feedback}/{action=Create}/{id?}"`.
+
+4. HOW TO RUN AND TEST
+--------------------------------------------------------------------------------
+Run the project (`dotnet run`) and test:
+  * /                      -> Opens Submit Feedback form (Create)
+  * Submit form            -> Redirects (302) to /Feedback/Confirmation and
+                              displays "Thank you for your feedback!"
+  * Refresh Confirmation   -> Repeats GET safely (TempData banner clears)
+  * Click "Back to Feedback Form" -> Returns to /Feedback/Create
+

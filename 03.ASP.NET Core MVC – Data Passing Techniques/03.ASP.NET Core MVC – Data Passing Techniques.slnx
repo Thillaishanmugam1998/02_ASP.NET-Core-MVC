@@ -2,4 +2,19 @@
   <Folder Name="/01-ViewData/">
     <Project Path="01-ViewData/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication.csproj" />
   </Folder>
+  <Folder Name="/02-ViewBag/">
+    <Project Path="02-ViewBag/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication.csproj" />
+  </Folder>
+  <Folder Name="/03-StronglyTypedView/">
+    <Project Path="03-StronglyTypedView/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication.csproj" />
+  </Folder>
+  <Folder Name="/04-ViewModel/">
+    <Project Path="04-ViewModel/FirstCoreMVCWebApplication/FirstCoreMVCWebApplication.csproj" />
+  </Folder>
+  <Folder Name="/05-TempData/">
+    <Project Path="05-TempData/TempDataDemo/TempDataDemo.csproj" />
+  </Folder>
+  <Folder Name="/06-PRGPattern/">
+    <Project Path="06-PRGPattern/PRGPatternExample/PRGPatternExample.csproj" />
+  </Folder>
 </Solution>

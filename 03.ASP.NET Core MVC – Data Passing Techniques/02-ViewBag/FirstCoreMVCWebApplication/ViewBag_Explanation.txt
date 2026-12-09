@@ -1,0 +1,101 @@
+================================================================================
+PROJECT 02: VIEWBAG IN ASP.NET CORE MVC - COMPLETE GUIDE
+Files Covered:
+  - Program.cs
+  - Models\Student.cs
+  - Controllers\HomeController.cs
+  - Views\Home\Details.cshtml
+Source Lesson: https://dotnettutorials.net/lesson/viewbag-asp-net-core-mvc/
+================================================================================
+
+1. WHAT THIS PROJECT EXPLAINS
+--------------------------------------------------------------------------------
+This project demonstrates how to pass data from a Controller to a View in
+ASP.NET Core MVC using `ViewBag`.
+
+Specifically, it shows how to pass:
+  1) Simple string values (`ViewBag.Title` and `ViewBag.Header`)
+  2) A complex model object (`ViewBag.Student` storing a `Student` instance)
+from `HomeController.Details()` to `Views\Home\Details.cshtml`.
+
+2. WHAT IS VIEWBAG IN ASP.NET CORE MVC?
+--------------------------------------------------------------------------------
+* `ViewBag` is a `dynamic` property defined on the `Controller` base class
+  (introduced in MVC 3 / C# 4.0 dynamic features).
+* Internally, `ViewBag` is a dynamic wrapper around `ViewData`:
+    - Any property you set on `ViewBag` (e.g., `ViewBag.Student`) is stored
+      in `ViewData["Student"]` under the hood.
+    - Because they share the same underlying dictionary, you must not use the
+      same key name in both `ViewData` and `ViewBag` unless you intend to
+      overwrite the same entry.
+* Scope / Lifetime:
+    - Like `ViewData`, `ViewBag` is request-scoped. Its data exists ONLY for
+      the duration of the current HTTP request (Controller -> View).
+    - If a redirect occurs (e.g., `RedirectToAction`), `ViewBag` data is lost
+      because a new HTTP request begins (use `TempData` across redirects).
+
+3. HOW EACH FILE IN THIS PROJECT WORKS
+--------------------------------------------------------------------------------
+1) Models\Student.cs
+   Defines the `Student` model class in namespace `FirstCoreMVCWebApplication.Models`
+   with 5 properties:
+     - `int StudentId`
+     - `string? Name`
+     - `string? Branch`
+     - `string? Section`
+     - `string? Gender`
+
+2) Controllers\HomeController.cs
+   Inside `HomeController.Details()`:
+     - Assigns dynamic properties to `ViewBag`:
+         `ViewBag.Title = "Student Details Page";`
+         `ViewBag.Header = "Student Details";`
+     - Creates a `Student` object (`StudentId = 101`, `Name = "James"`,
+       `Branch = "CSE"`, `Section = "A"`, `Gender = "Male"`).
+     - Stores the `Student` object in `ViewBag`:
+         `ViewBag.Student = student;`
+     - Calls `return View();`, which renders `Views\Home\Details.cshtml`.
+
+3) Views\Home\Details.cshtml
+   - Sets `Layout = null;` so it renders a standalone HTML page.
+   - Reads `var student = ViewBag.Student;` WITHOUT needing explicit type
+     casting (unlike `ViewData["Student"] as Student`), because `ViewBag` is
+     `dynamic`.
+   - Displays string values directly:
+       `<title>@ViewBag.Title</title>`
+       `<h1>@ViewBag.Header</h1>`
+   - Renders the student's properties using the null-conditional operator (`?.`):
+       `@student?.StudentId`, `@student?.Name`, `@student?.Branch`,
+       `@student?.Section`, `@student?.Gender`.
+
+4) Program.cs
+   - Registers MVC services with `builder.Services.AddControllersWithViews();`.
+   - Enables routing (`app.UseRouting();`) and maps the default controller route
+     `"{controller=Home}/{action=Details}/{id?}"`.
+
+4. KEY TAKEAWAYS (VIEWBAG vs VIEWDATA)
+--------------------------------------------------------------------------------
+* No explicit type casting is required in the View when reading complex
+  objects from `ViewBag` (unlike `ViewData`).
+* Limitation: Because `ViewBag` uses `dynamic`, there is NO compile-time type
+  checking or IntelliSense for dynamic property names—typos in property names
+  are only caught at runtime (resulting in `null` or a `RuntimeBinderException`).
+* For type-safe, IntelliSense-friendly views, strongly typed Models or
+  ViewModels are preferred in real-world applications.
+
+5. HOW TO RUN AND TEST
+--------------------------------------------------------------------------------
+Run the project (`dotnet run`) and open either:
+  * /              (default route -> HomeController.Details)
+  * /Home/Details  (explicit controller/action URL)
+
+Expected output in browser:
+  Page Title : Student Details Page
+  Heading    : Student Details
+  Body       :
+    StudentId : 101
+    Name : James
+    Branch : CSE
+    Section : A
+    Gender : Male
+

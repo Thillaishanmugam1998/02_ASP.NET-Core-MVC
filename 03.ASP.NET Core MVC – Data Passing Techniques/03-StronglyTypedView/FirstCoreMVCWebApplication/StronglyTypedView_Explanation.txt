@@ -1,0 +1,95 @@
+================================================================================
+PROJECT 03: STRONGLY TYPED VIEW IN ASP.NET CORE MVC - COMPLETE GUIDE
+Files Covered:
+  - Program.cs
+  - Models\Student.cs
+  - Controllers\HomeController.cs
+  - Views\Home\Details.cshtml
+Source Lesson: https://dotnettutorials.net/lesson/strongly-typed-view-asp-net-core-mvc/
+================================================================================
+
+1. WHAT THIS PROJECT EXPLAINS
+--------------------------------------------------------------------------------
+This project demonstrates how to pass a strongly typed model object directly
+from a Controller to a View in ASP.NET Core MVC using `@model` and `@Model`.
+
+Specifically, it shows how:
+  1) `HomeController.Details()` creates a `Student` instance and passes it
+     directly to the View via `return View(student);`
+  2) `ViewBag.Title` and `ViewData["Header"]` still pass small page metadata
+  3) `Views\Home\Details.cshtml` binds to `Student` using the `@model`
+     directive and accesses its properties safely via `@Model`.
+
+2. WHAT IS A STRONGLY TYPED VIEW IN ASP.NET CORE MVC?
+--------------------------------------------------------------------------------
+* A strongly typed view is a Razor view that explicitly declares the exact
+  CLR type of the model it expects using the `@model` directive:
+      `@model FirstCoreMVCWebApplication.Models.Student`
+* Inside the view, `@Model` (capital M) holds the model instance passed by
+  `return View(student);`, already typed as `Student`.
+* Notice the difference in casing:
+    - `@model` (lowercase `m`): Directive at the top of the `.cshtml` file
+      that declares the model type.
+    - `@Model` (uppercase `M`): Property used in the view body to access
+      the actual model object's properties (`@Model?.StudentId`, etc.).
+
+3. HOW EACH FILE IN THIS PROJECT WORKS
+--------------------------------------------------------------------------------
+1) Models\Student.cs
+   Defines the `Student` model class in namespace `FirstCoreMVCWebApplication.Models`
+   with 5 properties:
+     - `int StudentId`
+     - `string? Name`
+     - `string? Branch`
+     - `string? Section`
+     - `string? Gender`
+
+2) Controllers\HomeController.cs
+   Inside `HomeController.Details()`:
+     - Sets `ViewBag.Title = "Student Details Page";`
+     - Sets `ViewData["Header"] = "Student Details";`
+     - Creates a `Student` object (`StudentId = 101`, `Name = "James"`,
+       `Branch = "CSE"`, `Section = "A"`, `Gender = "Male"`).
+     - Passes the object directly to the View:
+         `return View(student);`
+
+3) Views\Home\Details.cshtml
+   - Declares `@model FirstCoreMVCWebApplication.Models.Student` at the top.
+   - Sets `Layout = null;` so it renders a standalone HTML page.
+   - Renders `@ViewBag.Title` in `<title>` and `@ViewData["Header"]` in `<h1>`.
+   - Accesses student properties directly with full IntelliSense and
+     compile-time type checking via `@Model?.StudentId`, `@Model?.Name`,
+     `@Model?.Branch`, `@Model?.Section`, and `@Model?.Gender`.
+
+4) Program.cs
+   - Registers MVC services with `builder.Services.AddControllersWithViews();`.
+   - Enables routing (`app.UseRouting();`) and maps the default controller route
+     `"{controller=Home}/{action=Details}/{id?}"`.
+
+4. KEY TAKEAWAYS (STRONGLY TYPED VIEW vs VIEWDATA / VIEWBAG)
+--------------------------------------------------------------------------------
+* Compile-time type checking: Typos in `@Model.Name` or wrong property types
+  are caught at compile time instead of failing silently or throwing runtime
+  errors.
+* Full IntelliSense support in Visual Studio / IDE when editing the `.cshtml`.
+* No explicit casting (`as Student`) and no `dynamic` overhead.
+* Recommended best practice in ASP.NET Core MVC for passing primary model
+  data from Controller to View (while `ViewData`/`ViewBag` remain useful for
+  lightweight page metadata like `Title`).
+
+5. HOW TO RUN AND TEST
+--------------------------------------------------------------------------------
+Run the project (`dotnet run`) and open either:
+  * /              (default route -> HomeController.Details)
+  * /Home/Details  (explicit controller/action URL)
+
+Expected output in browser:
+  Page Title : Student Details Page
+  Heading    : Student Details
+  Body       :
+    StudentId : 101
+    Name : James
+    Branch : CSE
+    Section : A
+    Gender : Male
+

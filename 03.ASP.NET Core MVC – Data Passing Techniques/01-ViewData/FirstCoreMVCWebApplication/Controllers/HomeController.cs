@@ -10,6 +10,7 @@ namespace FirstCoreMVCWebApplication.Controllers
             //String string Data
             ViewData["Title"] = "Student Details Page";
             ViewData["Header"] = "Student Details";
+            ViewData["Message"] = "This page displays the details of a student.";
 
             Student student = new Student()
             {

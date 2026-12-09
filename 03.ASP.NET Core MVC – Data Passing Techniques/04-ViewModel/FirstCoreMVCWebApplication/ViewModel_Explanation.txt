@@ -1,0 +1,108 @@
+================================================================================
+PROJECT 04: VIEWMODEL IN ASP.NET CORE MVC - COMPLETE GUIDE
+Files Covered:
+  - Program.cs
+  - Models\Student.cs
+  - Models\Address.cs
+  - ViewModels\StudentDetailsViewModel.cs
+  - Controllers\HomeController.cs
+  - Views\Home\Details.cshtml
+Source Lesson: https://dotnettutorials.net/lesson/view-model-asp-net-core-mvc/
+================================================================================
+
+1. WHAT THIS PROJECT EXPLAINS
+--------------------------------------------------------------------------------
+This project demonstrates how to use a ViewModel in ASP.NET Core MVC when a
+single View needs data from multiple domain models (here `Student` and
+`Address`) plus page display metadata (`Title` and `Header`), all in a strongly
+typed manner.
+
+2. WHAT IS A VIEWMODEL IN ASP.NET CORE MVC?
+--------------------------------------------------------------------------------
+* A Razor view can declare only ONE `@model` type.
+* When a view needs data from multiple models (for example, `Student` +
+  `Address` + page title/header), you create a dedicated class—called a
+  ViewModel—that bundles all required models and properties together.
+* By convention, ViewModels are placed inside a `ViewModels` folder and named
+  after the view/purpose they serve (e.g., `StudentDetailsViewModel`).
+* Because the View binds to the ViewModel via `@model`, you get full
+  compile-time type checking and IntelliSense without needing `ViewData` or
+  `ViewBag`.
+
+3. HOW EACH FILE IN THIS PROJECT WORKS
+--------------------------------------------------------------------------------
+1) Models\Student.cs
+   Domain model holding student basic info:
+     - `int StudentId`
+     - `string? Name`
+     - `string? Branch`
+     - `string? Section`
+     - `string? Gender`
+
+2) Models\Address.cs
+   Domain model holding student address info:
+     - `int StudentId`
+     - `string? City`
+     - `string? State`
+     - `string? Country`
+     - `string? Pin`
+
+3) ViewModels\StudentDetailsViewModel.cs
+   Composite model tailored specifically for `Views\Home\Details.cshtml`:
+     - `Student? Student`
+     - `Address? Address`
+     - `string? Title`
+     - `string? Header`
+
+4) Controllers\HomeController.cs
+   Inside `HomeController.Details()`:
+     - Creates a `Student` object (`StudentId = 101`, `Name = "Dillip"`,
+       `Branch = "CSE"`, `Section = "A"`, `Gender = "Male"`).
+     - Creates an `Address` object (`StudentId = 101`, `City = "Mumbai"`,
+       `State = "Maharashtra"`, `Country = "India"`, `Pin = "400097"`).
+     - Wraps both objects along with `Title = "Student Details Page"` and
+       `Header = "Student Details"` into a `StudentDetailsViewModel`.
+     - Calls `return View(studentDetailsViewModel);`.
+
+5) Views\Home\Details.cshtml
+   - Declares `@model FirstCoreMVCWebApplication.ViewModels.StudentDetailsViewModel`.
+   - Sets `Layout = null;`.
+   - Renders `@Model?.Title` in `<title>` and `@Model?.Header` in `<h1>`.
+   - Renders student details via `@Model?.Student?.Property`.
+   - Renders address details under `<h1>Student Address</h1>` via
+     `@Model?.Address?.Property`.
+
+6) Program.cs
+   - Registers MVC services with `builder.Services.AddControllersWithViews();`.
+   - Enables routing (`app.UseRouting();`) and maps the default controller route
+     `"{controller=Home}/{action=Details}/{id?}"`.
+
+4. KEY TAKEAWAYS (WHY USE A VIEWMODEL?)
+--------------------------------------------------------------------------------
+* Combines multiple domain models into a single strongly typed object for a View.
+* Keeps domain models (`Models\Student.cs`, `Models\Address.cs`) clean and
+  focused on business/data entities, separate from UI-specific properties like
+  `Title` and `Header`.
+* Eliminates `ViewData` / `ViewBag` entirely for view data—giving full
+  compile-time safety, refactoring support, and IntelliSense.
+
+5. HOW TO RUN AND TEST
+--------------------------------------------------------------------------------
+Run the project (`dotnet run`) and open either:
+  * /              (default route -> HomeController.Details)
+  * /Home/Details  (explicit controller/action URL)
+
+Expected output in browser:
+  Page Title : Student Details Page
+  Heading    : Student Details
+    StudentId : 101
+    Name : Dillip
+    Branch : CSE
+    Section : A
+    Gender : Male
+  Heading    : Student Address
+    City : Mumbai
+    State : Maharashtra
+    Country : India
+    Pin : 400097
+

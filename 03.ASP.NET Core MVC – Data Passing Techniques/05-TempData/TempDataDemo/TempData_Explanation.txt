@@ -1,0 +1,88 @@
+================================================================================
+PROJECT 05: TEMPDATA IN ASP.NET CORE MVC - COMPLETE GUIDE
+Files Covered:
+  - Program.cs
+  - Models\Product.cs
+  - Models\ProductRepository.cs
+  - Controllers\ProductController.cs
+  - Views\_ViewImports.cshtml
+  - Views\_ViewStart.cshtml
+  - Views\Shared\_Layout.cshtml
+  - Views\Product\Index.cshtml
+  - Views\Product\Create.cshtml
+Source Lesson: https://dotnettutorials.net/lesson/tempdata-in-asp-net-core-mvc/
+================================================================================
+
+1. WHAT THIS PROJECT EXPLAINS
+--------------------------------------------------------------------------------
+This project demonstrates how to pass temporary data across HTTP redirects in
+ASP.NET Core MVC using `TempData`, implementing the Post-Redirect-Get (PRG)
+pattern.
+
+Specifically, when a new `Product` is created via `POST /Product/Create`:
+  1) `ProductController.Create(Product)` adds the product to `ProductRepository`.
+  2) It stores a confirmation message in `TempData["SuccessMessage"]`.
+  3) It returns `RedirectToAction(nameof(Index))` (an HTTP 302 redirect).
+  4) On the subsequent `GET /Product` (or `/`) request, `ProductController.Index()`
+     reads `TempData["SuccessMessage"]`, passes it to `ViewBag.SuccessMessage`,
+     and `Views\Product\Index.cshtml` displays the Bootstrap success alert.
+  5) Refreshing the page clears the message because `TempData` is designed to
+     survive only until it is read on the next request.
+
+2. WHAT IS TEMPDATA IN ASP.NET CORE MVC?
+--------------------------------------------------------------------------------
+* `TempData` is a `ITempDataDictionary` property on the `Controller` base class.
+* Unlike `ViewData` and `ViewBag` (which live only for a single request and are
+  lost on a redirect), `TempData` persists data from the current request to
+  the *next* request.
+* Read-once behavior:
+    - Reading a key (`var msg = TempData["SuccessMessage"];`) marks that key
+      for deletion at the end of the request.
+    - `TempData.Keep()` / `TempData.Keep("Key")` keeps data for one more
+      request without deleting it.
+    - `TempData.Peek("Key")` reads the value without marking it for deletion.
+* Storage Providers in ASP.NET Core MVC:
+    - Cookie-based (`CookieTempDataProvider`) — enabled by default with
+      `AddControllersWithViews()`. Stores serialized TempData in an encrypted
+      cookie on the client.
+    - Session-based (`SessionStateTempDataProvider`) — optional alternative
+      (shown commented in `Program.cs`) when storing TempData server-side in
+      Session is preferred over cookies.
+
+3. HOW EACH FILE IN THIS PROJECT WORKS
+--------------------------------------------------------------------------------
+1) Models\Product.cs
+   Defines `Product` with Data Annotations (`[Required]`, `[StringLength]`,
+   `[Range]`, `[Display]`).
+
+2) Models\ProductRepository.cs
+   In-memory static repository pre-seeded with 3 products (`Apple iPhone 14`,
+   `Samsung Galaxy S23`, `OnePlus 11`) and `GetAll()` / `Add(Product)` methods.
+
+3) Controllers\ProductController.cs
+   - `Index()` [GET]: Fetches all products, reads `TempData["SuccessMessage"]`
+     into `ViewBag.SuccessMessage`, and passes the list to `Index.cshtml`.
+   - `Create()` [GET]: Renders the empty product creation form.
+   - `Create(Product)` [POST, ValidateAntiForgeryToken]: Validates `ModelState`,
+     saves the product, sets `TempData["SuccessMessage"]`, and redirects to
+     `Index`.
+
+4) Views\Product\Index.cshtml & Views\Product\Create.cshtml
+   - `Index.cshtml` renders the product table and conditionally displays the
+     Bootstrap dismissible success alert when `ViewBag.SuccessMessage` has a
+     value.
+   - `Create.cshtml` uses MVC Tag Helpers (`asp-action`, `asp-for`,
+     `asp-validation-for`) enabled by `Views\_ViewImports.cshtml`.
+
+5) Program.cs
+   - Registers MVC services (`builder.Services.AddControllersWithViews();`).
+   - Maps default route `"{controller=Product}/{action=Index}/{id?}"`.
+
+4. HOW TO RUN AND TEST
+--------------------------------------------------------------------------------
+Run the project (`dotnet run`) and test:
+  * /                (default route -> Product list)
+  * /Product         (Product list)
+  * /Product/Create  (Create a new product, submit, observe redirect + alert,
+                      then refresh to see TempData cleared)
+
